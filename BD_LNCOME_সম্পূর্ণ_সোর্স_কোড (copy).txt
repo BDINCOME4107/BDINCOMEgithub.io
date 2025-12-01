@@ -1,0 +1,1809 @@
+================================================================
+BD LNCOME - সম্পূর্ণ সোর্স কোড ডকুমেন্টেশন
+================================================================
+
+প্রজেক্ট: Bengali-Language Fintech Dashboard
+ব্র্যান্ড: BD LNCOME
+বর্ণনা: বিজ্ঞাপন দেখে টাকা অর্জন করুন, টাকা উত্তোলন করুন, এডমিন প্যানেল ম্যানেজমেন্ট
+
+================================================================
+📄 client/index.html
+================================================================
+
+<!DOCTYPE html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+
+    <meta property="og:title" content="FinDash - আপনার আর্থিক সঙ্গী" />
+    <meta property="og:description" content="সহজেই আপনার আয় এবং ব্যয়ের হিসাব রাখুন" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://replit.com/public/images/opengraph.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@replit" />
+    <meta name="twitter:title" content="FinDash" />
+    <meta name="twitter:description" content="সহজেই আপনার আয় এবং ব্যয়ের হিসাব রাখুন" />
+    <meta name="twitter:image" content="https://replit.com/public/images/opengraph.png" />
+
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Inter:wght@300..900&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+================================================================
+📄 client/src/main.tsx
+================================================================
+
+import { createRoot } from "react-dom/client";
+import App from "./App";
+import "./index.css";
+
+createRoot(document.getElementById("root")!).render(<App />);
+
+================================================================
+📄 client/src/App.tsx
+================================================================
+
+import { Switch, Route, useLocation } from "wouter";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+import Dashboard from "@/pages/dashboard";
+import AuthPage from "@/pages/auth";
+import IncomePage from "@/pages/income";
+import WithdrawPage from "@/pages/withdraw";
+import AdminAuthPage from "@/pages/admin-auth";
+import AdminDashboard from "@/pages/admin-dashboard";
+import { useEffect, useState } from "react";
+
+function ProtectedDashboard() {
+  const [, setLocation] = useLocation();
+  
+  useEffect(() => {
+    const isAuth = localStorage.getItem("isAuthenticated") === "true";
+    if (!isAuth) {
+      setLocation("/auth");
+    }
+  }, [setLocation]);
+  
+  const isAuth = localStorage.getItem("isAuthenticated") === "true";
+  return isAuth ? <Dashboard /> : null;
+}
+
+function ProtectedIncome() {
+  const [, setLocation] = useLocation();
+  
+  useEffect(() => {
+    const isAuth = localStorage.getItem("isAuthenticated") === "true";
+    if (!isAuth) {
+      setLocation("/auth");
+    }
+  }, [setLocation]);
+  
+  const isAuth = localStorage.getItem("isAuthenticated") === "true";
+  return isAuth ? <IncomePage /> : null;
+}
+
+function ProtectedWithdraw() {
+  const [, setLocation] = useLocation();
+  
+  useEffect(() => {
+    const isAuth = localStorage.getItem("isAuthenticated") === "true";
+    if (!isAuth) {
+      setLocation("/auth");
+    }
+  }, [setLocation]);
+  
+  const isAuth = localStorage.getItem("isAuthenticated") === "true";
+  return isAuth ? <WithdrawPage /> : null;
+}
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/auth" component={AuthPage} />
+      <Route path="/admin" component={AdminAuthPage} />
+      <Route path="/admin/dashboard" component={AdminDashboard} />
+      <Route path="/" component={ProtectedDashboard} />
+      <Route path="/income" component={ProtectedIncome} />
+      <Route path="/withdraw" component={ProtectedWithdraw} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Router />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
+
+================================================================
+📄 client/src/pages/auth.tsx
+================================================================
+
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Wallet } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const authSchema = z.object({
+  email: z.string().email("সঠিক ইমেল ঠিকানা দিন"),
+  password: z.string().min(6, "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে"),
+});
+
+const registerSchema = z.object({
+  name: z.string().min(1, "নাম দিন"),
+  email: z.string().email("সঠিক ইমেল ঠিকানা দিন"),
+  password: z.string().min(6, "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে"),
+});
+
+type AuthFormValues = z.infer<typeof authSchema>;
+type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export default function AuthPage() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const loginForm = useForm<AuthFormValues>({
+    resolver: zodResolver(authSchema),
+  });
+
+  const registerForm = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+  });
+
+  const handleLogin = async (data: AuthFormValues) => {
+    setIsLoading(true);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    const existingUser = users.find((u: any) => u.email === data.email);
+    
+    if (!existingUser) {
+      setIsLoading(false);
+      toast({
+        title: "ত্রুটি",
+        description: "এই ইমেইলে কোন অ্যাকাউন্ট নেই। প্রথমে রেজিস্ট্রেশন করুন।",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (existingUser.password !== data.password) {
+      setIsLoading(false);
+      toast({
+        title: "ত্রুটি",
+        description: "পাসওয়ার্ড ভুল। আবার চেষ্টা করুন।",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (existingUser.status === "blocked") {
+      setIsLoading(false);
+      toast({
+        title: "অ্যাক্সেস নেই",
+        description: "আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে।",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    localStorage.setItem("isAuthenticated", "true");
+    localStorage.setItem("currentUser", JSON.stringify({ email: data.email, name: existingUser.name }));
+
+    setIsLoading(false);
+    toast({
+      title: "স্বাগতম!",
+      description: "সফলভাবে লগ ইন হয়েছে।",
+    });
+    setLocation("/");
+  };
+
+  const handleRegister = async (data: RegisterFormValues) => {
+    setIsLoading(true);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    const existingUser = users.find((u: any) => u.email === data.email);
+    
+    if (existingUser) {
+      setIsLoading(false);
+      toast({
+        title: "ত্রুটি",
+        description: "এই ইমেইলে ইতিমধ্যে অ্যাকাউন্ট আছে। লগ ইন করুন।",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    users.push({
+      name: data.name,
+      email: data.email,
+      password: data.password,
+      status: "active",
+      joinedAt: new Date().toISOString(),
+      balance: 0
+    });
+    localStorage.setItem("users", JSON.stringify(users));
+
+    localStorage.setItem("isAuthenticated", "true");
+    localStorage.setItem("currentUser", JSON.stringify({ email: data.email, name: data.name }));
+
+    setIsLoading(false);
+    toast({
+      title: "সফল!",
+      description: "অ্যাকাউন্ট তৈরি হয়েছে। স্বাগতম!",
+    });
+    setLocation("/");
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-muted/30 p-4">
+      <div className="mb-8 flex items-center gap-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
+          <Wallet className="h-7 w-7" />
+        </div>
+        <h1 className="font-heading text-3xl font-bold text-foreground">FinDash</h1>
+      </div>
+
+      <Tabs defaultValue="login" className="w-full max-w-md">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="login">লগ ইন</TabsTrigger>
+          <TabsTrigger value="register">রেজিস্ট্রেশন</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="login">
+          <Card className="border-none shadow-xl">
+            <CardHeader>
+              <CardTitle>অ্যাকাউন্টে প্রবেশ করুন</CardTitle>
+              <CardDescription>
+                আপনার ইমেল এবং পাসওয়ার্ড দিয়ে লগ ইন করুন
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">ইমেল</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="name@example.com"
+                    {...loginForm.register("email")}
+                  />
+                  {loginForm.formState.errors.email && (
+                    <p className="text-xs text-destructive">
+                      {loginForm.formState.errors.email.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">পাসওয়ার্ড</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="********"
+                    {...loginForm.register("password")}
+                  />
+                  {loginForm.formState.errors.password && (
+                    <p className="text-xs text-destructive">
+                      {loginForm.formState.errors.password.message}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full font-bold shadow-md shadow-primary/20"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "অপেক্ষা করুন..." : "লগ ইন করুন"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="register">
+          <Card className="border-none shadow-xl">
+            <CardHeader>
+              <CardTitle>নতুন অ্যাকাউন্ট তৈরি করুন</CardTitle>
+              <CardDescription>
+                আমাদের সাথে যোগ দিতে নিচের তথ্যগুলো দিন
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="reg-name">নাম</Label>
+                  <Input 
+                    id="reg-name" 
+                    placeholder="আপনার নাম"
+                    {...registerForm.register("name")}
+                  />
+                  {registerForm.formState.errors.name && (
+                    <p className="text-xs text-destructive">
+                      {registerForm.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reg-email">ইমেল</Label>
+                  <Input
+                    id="reg-email"
+                    type="email"
+                    placeholder="name@example.com"
+                    {...registerForm.register("email")}
+                  />
+                  {registerForm.formState.errors.email && (
+                    <p className="text-xs text-destructive">
+                      {registerForm.formState.errors.email.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reg-password">পাসওয়ার্ড</Label>
+                  <Input
+                    id="reg-password"
+                    type="password"
+                    placeholder="********"
+                    {...registerForm.register("password")}
+                  />
+                  {registerForm.formState.errors.password && (
+                    <p className="text-xs text-destructive">
+                      {registerForm.formState.errors.password.message}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full font-bold shadow-md shadow-primary/20"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "অপেক্ষা করুন..." : "রেজিস্ট্রেশন করুন"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <div className="mt-6">
+        <Button 
+          variant="outline" 
+          className="text-muted-foreground hover:text-foreground"
+          onClick={() => setLocation("/admin")}
+        >
+          এডমিন প্যানেল লগ ইন
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+================================================================
+📄 client/src/pages/admin-auth.tsx
+================================================================
+
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { ShieldCheck } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const adminAuthSchema = z.object({
+  username: z.string().min(1, "ইউজারনেম দিন"),
+  password: z.string().min(1, "পাসওয়ার্ড দিন"),
+});
+
+type AdminAuthFormValues = z.infer<typeof adminAuthSchema>;
+
+export default function AdminAuthPage() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const form = useForm<AdminAuthFormValues>({
+    resolver: zodResolver(adminAuthSchema),
+  });
+
+  const onSubmit = async (data: AdminAuthFormValues) => {
+    setIsLoading(true);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    
+    if (data.username === "admin" && data.password === "@Lelin@77") {
+      setIsLoading(false);
+      toast({
+        title: "স্বাগতম এডমিন!",
+        description: "সফলভাবে লগ ইন হয়েছে।",
+      });
+      setLocation("/admin/dashboard");
+    } else {
+      setIsLoading(false);
+      toast({
+        title: "ত্রুটি",
+        description: "ভুল ইউজারনেম বা পাসওয়ার্ড।",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-muted/30 p-4">
+      <div className="mb-8 flex items-center gap-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive text-destructive-foreground shadow-lg shadow-destructive/30">
+          <ShieldCheck className="h-7 w-7" />
+        </div>
+        <h1 className="font-heading text-3xl font-bold text-foreground">Admin Panel</h1>
+      </div>
+
+      <Card className="w-full max-w-md border-none shadow-xl">
+        <CardHeader>
+          <CardTitle>এডমিন লগ ইন</CardTitle>
+          <CardDescription>
+            শুধুমাত্র এডমিনদের জন্য অনুমোদিত
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="username">ইউজারনেম</Label>
+              <Input
+                id="username"
+                placeholder="admin"
+                {...form.register("username")}
+              />
+              {form.formState.errors.username && (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.username.message}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">পাসওয়ার্ড</Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                {...form.register("password")}
+              />
+              {form.formState.errors.password && (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.password.message}
+                </p>
+              )}
+            </div>
+            <Button
+              type="submit"
+              className="w-full font-bold shadow-md shadow-primary/20"
+              disabled={isLoading}
+              variant="destructive"
+            >
+              {isLoading ? "অপেক্ষা করুন..." : "লগ ইন করুন"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+================================================================
+📄 client/src/pages/dashboard.tsx
+================================================================
+
+import Layout from "@/components/layout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowDownRight, ArrowUpRight, Wallet, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useState, useEffect, useRef } from "react";
+import notificationSound from "@assets/mixkit-positive-notification-951_1764482455025.wav";
+import clickSound from "@assets/mixkit-long-pop-2358_1764482906531.wav";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+const data = [
+  { name: "Jan", income: 4000, withdraw: 2400 },
+  { name: "Feb", income: 3000, withdraw: 1398 },
+  { name: "Mar", income: 2000, withdraw: 9800 },
+  { name: "Apr", income: 2780, withdraw: 3908 },
+  { name: "May", income: 1890, withdraw: 4800 },
+  { name: "Jun", income: 2390, withdraw: 3800 },
+  { name: "Jul", income: 3490, withdraw: 4300 },
+];
+
+const recentActivity = [
+  {
+    id: 1,
+    type: "income",
+    amount: "৳৫,০০০",
+    date: "৩০ নভেম্বর, ২०२४",
+    desc: "ফ্রিল্যান্সিং প্রজেক্ট",
+  },
+  {
+    id: 2,
+    type: "withdraw",
+    amount: "৳२,०००",
+    date: "२८ नवंबर, २०२४",
+    desc: "বিকাশ ক্যাশ আউট",
+  },
+  {
+    id: 3,
+    type: "income",
+    amount: "৳१०,०००",
+    date: "२५ नवंबर, २०२४",
+    desc: "বেতন",
+  },
+  {
+    id: 4,
+    type: "withdraw",
+    amount: "৳१,५००",
+    date: "० नवंबर, २०२४",
+    desc: "মোবাইল রিচার্জ",
+  },
+];
+
+export default function Dashboard() {
+  const [balance, setBalance] = useState(0);
+  const [isWaiting, setIsWaiting] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const [currentDate, setCurrentDate] = useState("");
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const clickAudioRef = useRef<HTMLAudioElement>(null);
+
+  const playClickSound = () => {
+    if (clickAudioRef.current) {
+      clickAudioRef.current.currentTime = 0;
+      clickAudioRef.current.play().catch(() => {
+        console.log("Click sound failed");
+      });
+    }
+  };
+
+  useEffect(() => {
+    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    const userKey = `balance_${currentUser.email}`;
+    const savedBalance = localStorage.getItem(userKey);
+    if (savedBalance) {
+      setBalance(parseInt(savedBalance));
+    }
+  }, []);
+
+  useEffect(() => {
+    const today = new Date();
+    const dateString = today.toLocaleDateString('bn-BD', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric',
+      weekday: 'long'
+    });
+    setCurrentDate(`আজকের তারিখ: ${dateString}`);
+  }, []);
+
+  useEffect(() => {
+    if (countdown > 0) {
+      const timer = setTimeout(() => {
+        setCountdown(countdown - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else if (isWaiting && countdown === 0) {
+      setIsWaiting(false);
+      setBalance((prev) => {
+        const newBalance = prev + 1;
+        const currentUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+        const userKey = `balance_${currentUser.email}`;
+        localStorage.setItem(userKey, newBalance.toString());
+        return newBalance;
+      });
+      
+      if (audioRef.current) {
+        audioRef.current.play().catch(() => {
+          console.log("Audio playback failed");
+        });
+      }
+    }
+  }, [countdown, isWaiting]);
+
+  const handleAddMoney = () => {
+    playClickSound();
+    setIsWaiting(true);
+    setCountdown(15);
+  };
+
+  return (
+    <Layout>
+      <audio ref={audioRef} src={notificationSound} />
+      <audio ref={clickAudioRef} src={clickSound} />
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="font-heading text-3xl font-bold text-foreground">
+          বিজ্ঞাপন দেখে টাকা আয় করুন
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {currentDate}
+        </p>
+      </div>
+
+      <div className="mb-8 grid gap-4 md:grid-cols-3">
+        <Card className="border-l-4 border-l-primary shadow-sm transition-all hover:shadow-md">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              বর্তমান পয়েন্ট
+            </CardTitle>
+            <Wallet className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className="text-2xl font-bold">
+                {balance.toLocaleString("bn-BD")} পয়েন্ট
+              </div>
+              <Button 
+                size="sm" 
+                onClick={handleAddMoney} 
+                disabled={isWaiting}
+                className="h-8 w-8 rounded-full p-0"
+              >
+                {isWaiting ? (
+                  <span className="text-xs font-bold">{countdown}</span>
+                ) : (
+                  <Plus className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              গত মাসের থেকে +२०.१% বেশি
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {isWaiting && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <Card className="w-full max-w-md shadow-xl">
+            <CardHeader>
+              <CardTitle>এই অফার টি দেখুন</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground mb-4">
+                  আপনার পয়েন্ট যোগ করা হতে {countdown} সেকেন্ড বাকি আছে
+                </p>
+                <iframe
+                  src="https://www.effectivegatecpm.com/q63596j24?key=32d24ef08863538700df1383fea53880"
+                  className="w-full h-64 rounded-lg border"
+                  allow="autoplay"
+                />
+                <div className="mt-4">
+                  <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                    <div
+                      className="bg-primary h-full transition-all"
+                      style={{ width: `${(countdown / 15) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </Layout>
+  );
+}
+
+================================================================
+📄 client/src/pages/withdraw.tsx
+================================================================
+
+import Layout from "@/components/layout";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ArrowRight, History, CheckCircle, Ban } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import clickSound from "@assets/mixkit-long-pop-2358_1764482906531.wav";
+
+export default function WithdrawPage() {
+  const { toast } = useToast();
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState("");
+  const [account, setAccount] = useState("");
+  const [balance, setBalance] = useState(0);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [currentUserEmail, setCurrentUserEmail] = useState("");
+  const clickAudioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    setCurrentUserEmail(currentUser.email || "");
+    const userKey = `balance_${currentUser.email}`;
+    const savedBalance = localStorage.getItem(userKey);
+    if (savedBalance) {
+      setBalance(parseInt(savedBalance));
+    }
+    
+    // Load withdrawals for this user
+    const allWithdrawals = JSON.parse(localStorage.getItem("withdrawals") || "[]");
+    const userWithdrawals = allWithdrawals.filter((w: any) => w.userEmail === currentUser.email);
+    setWithdrawals(userWithdrawals);
+  }, []);
+
+  const playClickSound = () => {
+    if (clickAudioRef.current) {
+      clickAudioRef.current.currentTime = 0;
+      clickAudioRef.current.play().catch(() => {
+        console.log("Click sound failed");
+      });
+    }
+  };
+
+  const handleWithdraw = (e: React.FormEvent) => {
+    playClickSound();
+    e.preventDefault();
+    
+    if (!method || !account) {
+      toast({
+        title: "ত্রুটি",
+        description: "সব তথ্য পূরণ করুন",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (balance < 10000) {
+      toast({
+        title: "ত্রুটি",
+        description: "সর্বনিম্ন ১০,০০০ পয়েন্ট থাকতে হবে",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    const withdrawals = JSON.parse(localStorage.getItem("withdrawals") || "[]");
+    
+    withdrawals.push({
+      id: Date.now(),
+      userEmail: currentUser.email || "user@example.com",
+      amount: balance.toString(),
+      method: method,
+      account: account,
+      status: "pending",
+      date: new Date().toISOString(),
+    });
+
+    localStorage.setItem("withdrawals", JSON.stringify(withdrawals));
+    localStorage.removeItem(`balance_${currentUser.email}`);
+    setBalance(0);
+
+    toast({
+      title: "সফল!",
+      description: "উত্তোলনের অনুরোধ পাঠানো হয়েছে। এডমিন অনুমোদন করলে টাকা পাবেন।",
+    });
+
+    setAccount("");
+    setMethod("");
+    
+    // Reload withdrawals
+    setTimeout(() => {
+      const allWithdrawals = JSON.parse(localStorage.getItem("withdrawals") || "[]");
+      const userWithdrawals = allWithdrawals.filter((w: any) => w.userEmail === currentUser.email);
+      setWithdrawals(userWithdrawals);
+    }, 500);
+  };
+
+  const getStatusBadge = (status: string) => {
+    if (status === "pending") {
+      return <Badge className="bg-yellow-500 hover:bg-yellow-600">পেন্ডিং</Badge>;
+    } else if (status === "approved") {
+      return <Badge className="bg-green-600 hover:bg-green-700">অনুমোদিত</Badge>;
+    } else if (status === "rejected") {
+      return <Badge className="bg-red-600 hover:bg-red-700">বাতিল</Badge>;
+    }
+    return <Badge>{status}</Badge>;
+  };
+
+  return (
+    <Layout>
+      <audio ref={clickAudioRef} src={clickSound} />
+      <div className="mb-6">
+        <h1 className="font-heading text-3xl font-bold text-foreground">
+          টাকা উত্তোলন
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          আপনার ব্যালেন্স থেকে টাকা উত্তোলন করুন
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="h-fit shadow-lg">
+          <CardHeader>
+            <CardTitle>উত্তোলন ফর্ম</CardTitle>
+            <CardDescription>
+              নিচের তথ্যগুলো পূরণ করে উত্তোলনের অনুরোধ করুন
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-4" onSubmit={handleWithdraw}>
+              <div className="space-y-2">
+                <Label>পেমেন্ট মেথড</Label>
+                <Select onValueChange={setMethod} value={method}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="মেথড সিলেক্ট করুন" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bkash">বিকাশ</SelectItem>
+                    <SelectItem value="nagad">নগদ</SelectItem>
+                    <SelectItem value="rocket">রকেট</SelectItem>
+                    <SelectItem value="bank">ব্যাংক ট্রান্সফার</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="account">অ্যাকাউন্ট নাম্বার</Label>
+                <Input 
+                  id="account" 
+                  placeholder="017XXXXXXXX" 
+                  value={account}
+                  onChange={(e) => setAccount(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pin">পিন / পাসওয়ার্ড</Label>
+                <Input id="pin" type="password" />
+              </div>
+              <Button className="w-full gap-2" size="lg" type="submit">
+                উত্তোলন করুন <ArrowRight className="h-4 w-4" />
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          <Card className="bg-primary text-primary-foreground">
+            <CardHeader>
+              <CardTitle className="text-primary-foreground">
+                বর্তমান পয়েন্ট
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-4xl font-bold">{balance.toLocaleString("bn-BD")} পয়েন্ট</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-5 w-5" />
+                উত্তোলনের ইতিহাস
+              </CardTitle>
+              <CardDescription>
+                আপনার সব উত্তোলনের অনুরোধ এবং স্ট্যাটাস
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {withdrawals.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-4">কোন উত্তোলনের অনুরোধ নেই</p>
+                ) : (
+                  withdrawals.map((withdrawal) => (
+                    <div
+                      key={withdrawal.id}
+                      className="flex flex-col gap-2 border-b pb-3 last:border-0 last:pb-0"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="font-medium">{withdrawal.amount} পয়েন্ট</p>
+                          <p className="text-xs text-muted-foreground">
+                            {withdrawal.method} - {withdrawal.account}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(withdrawal.date).toLocaleString("bn-BD")}
+                          </p>
+                        </div>
+                        <div>{getStatusBadge(withdrawal.status)}</div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+================================================================
+📄 client/src/pages/admin-dashboard.tsx
+================================================================
+
+import Layout from "@/components/layout";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Users, Activity, CreditCard, Ban, CheckCircle, Trash2, Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export default function AdminDashboard() {
+  const [users, setUsers] = useState<any[]>([]);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+
+  useEffect(() => {
+    const loadedUsers = JSON.parse(localStorage.getItem("users") || "[]");
+    const loadedWithdrawals = JSON.parse(localStorage.getItem("withdrawals") || "[]");
+    setUsers(loadedUsers);
+    setWithdrawals(loadedWithdrawals);
+  }, []);
+
+  const getUserBalance = (email: string) => {
+    const balance = localStorage.getItem(`balance_${email}`);
+    return balance ? parseInt(balance) : 0;
+  };
+
+  const toggleUserStatus = (email: string) => {
+    const updatedUsers = users.map(user => {
+      if (user.email === email) {
+        return { ...user, status: user.status === "active" ? "blocked" : "active" };
+      }
+      return user;
+    });
+    setUsers(updatedUsers);
+    localStorage.setItem("users", JSON.stringify(updatedUsers));
+  };
+
+  const deleteUser = (email: string) => {
+    const updatedUsers = users.filter(user => user.email !== email);
+    setUsers(updatedUsers);
+    localStorage.setItem("users", JSON.stringify(updatedUsers));
+    localStorage.removeItem(`balance_${email}`);
+  };
+
+  const updateWithdrawalStatus = (id: number, status: string) => {
+    const updatedWithdrawals = withdrawals.map(w => {
+      if (w.id === id) {
+        return { ...w, status };
+      }
+      return w;
+    });
+    setWithdrawals(updatedWithdrawals);
+    localStorage.setItem("withdrawals", JSON.stringify(updatedWithdrawals));
+  };
+
+  const deleteWithdrawal = (id: number) => {
+    const updatedWithdrawals = withdrawals.filter(w => w.id !== id);
+    setWithdrawals(updatedWithdrawals);
+    localStorage.setItem("withdrawals", JSON.stringify(updatedWithdrawals));
+  };
+
+  return (
+    <Layout>
+      <div className="mb-6">
+        <h1 className="font-heading text-3xl font-bold text-foreground">
+          এডমিন ড্যাশবোর্ড
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          সিস্টেমের ওভারভিউ এবং ম্যানেজমেন্ট
+        </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3 mb-8">
+        <Card className="border-l-4 border-l-primary shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              মোট ব্যবহারকারী
+            </CardTitle>
+            <Users className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{users.length}</div>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-secondary shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              মোট উত্তোলন অনুরোধ
+            </CardTitle>
+            <Activity className="h-4 w-4 text-secondary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{withdrawals.length}</div>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-destructive shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              পেন্ডিং পেমেন্ট
+            </CardTitle>
+            <CreditCard className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {withdrawals.filter(w => w.status === "pending").length}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue="users" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 mb-4">
+          <TabsTrigger value="users">ব্যবহারকারী তালিকা</TabsTrigger>
+          <TabsTrigger value="withdrawals">উত্তোলন অনুরোধ</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="users">
+          <Card>
+            <CardHeader>
+              <CardTitle>নিবন্ধিত ব্যবহারকারী</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {users.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-4">কোন ব্যবহারকারী নেই</p>
+                ) : (
+                  users.map((user, index) => (
+                    <div
+                      key={index}
+                      className="flex flex-col md:flex-row md:items-center justify-between border-b pb-4 last:border-0 last:pb-0 gap-4"
+                    >
+                      <div className="flex-1">
+                        <p className="font-medium">{user.name || user.email}</p>
+                        <p className="text-sm text-muted-foreground">{user.email}</p>
+                        <div className="flex items-center gap-3 mt-2 flex-wrap">
+                          <Badge variant={user.status === "active" ? "default" : "destructive"}>
+                            {user.status === "active" ? "সক্রিয়" : "ব্লকড"}
+                          </Badge>
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground bg-accent px-2 py-1 rounded">
+                            <Wallet className="h-3 w-3" />
+                            <span>{getUserBalance(user.email).toLocaleString("bn-BD")} পয়েন্ট</span>
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            যোগ দিয়েছে: {new Date(user.joinedAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant={user.status === "active" ? "destructive" : "outline"}
+                          size="sm"
+                          onClick={() => toggleUserStatus(user.email)}
+                        >
+                          {user.status === "active" ? (
+                            <>
+                              <Ban className="mr-2 h-4 w-4" /> ব্লক করুন
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle className="mr-2 h-4 w-4" /> আনব্লক করুন
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => deleteUser(user.email)}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" /> ডিলিট
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="withdrawals">
+          <Card>
+            <CardHeader>
+              <CardTitle>উত্তোলনের অনুরোধ</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {withdrawals.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-4">কোন অনুরোধ নেই</p>
+                ) : (
+                  withdrawals.map((withdrawal) => (
+                    <div
+                      key={withdrawal.id}
+                      className="flex flex-col md:flex-row md:items-center justify-between border-b pb-4 last:border-0 last:pb-0 gap-4"
+                    >
+                      <div>
+                        <p className="font-medium">{withdrawal.amount} পয়েন্ট</p>
+                        <p className="text-sm text-muted-foreground">
+                          ব্যবহারকারী: {withdrawal.userEmail}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {withdrawal.method} - {withdrawal.account}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(withdrawal.date).toLocaleString()}
+                        </p>
+                      </div>
+                      
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {withdrawal.status === "pending" ? (
+                          <>
+                            <Button 
+                              size="sm" 
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => updateWithdrawalStatus(withdrawal.id, "approved")}
+                            >
+                              <CheckCircle className="mr-2 h-4 w-4" /> অনুমোদন
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="destructive"
+                              onClick={() => updateWithdrawalStatus(withdrawal.id, "rejected")}
+                            >
+                              <Ban className="mr-2 h-4 w-4" /> বাতিল
+                            </Button>
+                          </>
+                        ) : (
+                          <Badge variant={withdrawal.status === "approved" ? "default" : "destructive"}>
+                            {withdrawal.status === "approved" ? "অনুমোদিত" : "বাতিল"}
+                          </Badge>
+                        )}
+                        <Button 
+                          size="sm" 
+                          variant="destructive"
+                          onClick={() => deleteWithdrawal(withdrawal.id)}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" /> ডিলিট
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </Layout>
+  );
+}
+
+================================================================
+📄 client/src/pages/income.tsx
+================================================================
+
+import Layout from "@/components/layout";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { PlusCircle, Search } from "lucide-react";
+import { useState } from "react";
+
+export default function IncomePage() {
+  const [open, setOpen] = useState(false);
+
+  const incomes = [
+    { id: 1, source: "বেতন", amount: "৳२५,०००", date: "३० नवंबर, २०२४", status: "সম্পন্ন" },
+    { id: 2, source: "ফ্রিল্যান্সিং", amount: "৳१५,०००", date: "२५ नवंबर, २०२४", status: "সম্পন्न" },
+    { id: 3, source: "বোনাস", amount: "৳५,०००", date: "२० नवंबर, २०२४", status: "সম্পन्न" },
+    { id: 4, source: "অন্যান্য", amount: "৳२,०००", date: "१५ नवंबर, २०२४", status: "প্রক्रিয়াधीन" },
+  ];
+
+  return (
+    <Layout>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="font-heading text-3xl font-bold text-foreground">ইনকাম</h1>
+          <p className="text-sm text-muted-foreground">
+            আপনার আয়ের ইতিহাস এবং নতুন আয় যোগ করুন
+          </p>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2 shadow-lg shadow-primary/20">
+              <PlusCircle className="h-4 w-4" />
+              নতুন আয় যোগ করুন
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>নতুন আয় যোগ করুন</DialogTitle>
+              <DialogDescription>
+                আপনার নতুন আয়ের উৎস এবং পরিমাণ লিখুন।
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="source">উৎস</Label>
+                <Input id="source" placeholder="যেমন: ফ্রিল্যান্সিং" />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="amount">পরিমাণ (টাকা)</Label>
+                <Input id="amount" type="number" placeholder="५०००" />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="date">তারিখ</Label>
+                <Input id="date" type="date" />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="submit" onClick={() => setOpen(false)}>
+                সেভ করুন
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card className="mb-6">
+        <CardContent className="flex items-center p-4">
+          <Search className="mr-2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="আয়ের উৎস খুঁজুন..."
+            className="border-none bg-transparent shadow-none focus-visible:ring-0"
+          />
+        </CardContent>
+      </Card>
+    </Layout>
+  );
+}
+
+================================================================
+📄 client/src/pages/not-found.tsx
+================================================================
+
+import { Card, CardContent } from "@/components/ui/card";
+import { AlertCircle } from "lucide-react";
+
+export default function NotFound() {
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
+      <Card className="w-full max-w-md mx-4">
+        <CardContent className="pt-6">
+          <div className="flex mb-4 gap-2">
+            <AlertCircle className="h-8 w-8 text-red-500" />
+            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
+          </div>
+
+          <p className="mt-4 text-sm text-gray-600">
+            Did you forget to add the page to the router?
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+================================================================
+📄 client/src/components/layout.tsx
+================================================================
+
+import { useState, useRef, useEffect } from "react";
+import { Link, useLocation } from "wouter";
+import {
+  LayoutDashboard,
+  Wallet,
+  ArrowDownToLine,
+  LogOut,
+  Menu,
+  User,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import clickSound from "@assets/mixkit-long-pop-2358_1764482906531.wav";
+
+interface LayoutProps {
+  children: React.ReactNode;
+}
+
+export default function Layout({ children }: LayoutProps) {
+  const [location, setLocation] = useLocation();
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [userName, setUserName] = useState("ব্যবহারকারী");
+  const [userEmail, setUserEmail] = useState("user@example.com");
+  const clickAudioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "{}");
+    if (currentUser.name) {
+      setUserName(currentUser.name);
+    }
+    if (currentUser.email) {
+      setUserEmail(currentUser.email);
+    }
+  }, []);
+
+  const playClickSound = () => {
+    try {
+      if (clickAudioRef.current) {
+        clickAudioRef.current.currentTime = 0;
+        const playPromise = clickAudioRef.current.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            console.log("Click sound failed to play");
+          });
+        }
+      }
+    } catch (error) {
+      console.log("Error playing sound:", error);
+    }
+  };
+
+  const handleLogout = () => {
+    playClickSound();
+    localStorage.removeItem("isAuthenticated");
+    localStorage.removeItem("currentUser");
+    setLocation("/auth");
+  };
+
+  const navItems = [
+    { href: "/", icon: LayoutDashboard, label: "ড্যাশবোর্ড" },
+    { href: "/withdraw", icon: ArrowDownToLine, label: "টাকা উত্তোলন" },
+  ];
+
+  const NavContent = () => (
+    <div className="flex flex-col gap-2 p-4">
+      <div className="mb-8 flex items-center gap-2 px-2">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <Wallet className="h-6 w-6" />
+        </div>
+        <span className="font-heading text-xl font-bold text-primary">BD LNCOME</span>
+      </div>
+      {navItems.map((item) => {
+        const isActive = location === item.href;
+        const handleNavClick = () => {
+          playClickSound();
+        };
+        return (
+          <Link key={item.href} href={item.href} onClick={handleNavClick}>
+            <div
+              className={`group flex cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all hover:bg-accent ${
+                isActive
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              data-testid={`nav-${item.label}`}
+            >
+              <item.icon
+                className={`h-5 w-5 ${
+                  isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
+                }`}
+              />
+              {item.label}
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      <audio ref={clickAudioRef} src={clickSound} />
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-64 border-r bg-card lg:block">
+        <NavContent />
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex flex-1 flex-col">
+        {/* Header */}
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-card/50 px-6 backdrop-blur-sm">
+          <div className="flex items-center gap-4 lg:hidden">
+            <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="-ml-2">
+                  <Menu className="h-6 w-6" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 p-0">
+                <NavContent />
+              </SheetContent>
+            </Sheet>
+            <span className="font-heading text-lg font-bold text-primary">BD LNCOME</span>
+          </div>
+
+          <div className="ml-auto flex items-center gap-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  className="relative h-10 w-10 rounded-full"
+                  onClick={playClickSound}
+                >
+                  <Avatar className="h-10 w-10 border-2 border-primary/10">
+                    <AvatarImage src="https://github.com/shadcn.png" />
+                    <AvatarFallback>JD</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <div className="flex items-center justify-start gap-2 p-2">
+                  <div className="flex flex-col space-y-1 leading-none">
+                    <p className="font-medium">{userName}</p>
+                    <p className="w-[200px] truncate text-sm text-muted-foreground">
+                      {userEmail}
+                    </p>
+                  </div>
+                </div>
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>লগআউট</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 overflow-y-auto p-6">
+          <div className="mx-auto max-w-6xl animate-in fade-in duration-500 slide-in-from-bottom-4">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+================================================================
+📄 client/src/index.css (প্রথম ১৬৪ লাইন)
+================================================================
+
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --font-sans: 'Inter', sans-serif;
+  --font-heading: 'Outfit', sans-serif;
+  
+  --radius: 0.5rem;
+}
+
+/* LIGHT MODE - Clean Fintech Theme */
+:root {
+  --background: 210 40% 98%;
+  --foreground: 222 47% 11%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+
+  --primary: 221 83% 53%;
+  --primary-foreground: 210 40% 98%;
+
+  --secondary: 160 84% 39%;
+  --secondary-foreground: 210 40% 98%;
+
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 221 83% 53%;
+
+  --chart-1: 221 83% 53%;
+  --chart-2: 160 84% 39%;
+  --chart-3: 197 37% 24%;
+  --chart-4: 43 74% 66%;
+  --chart-5: 27 87% 67%;
+
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 222 47% 11%;
+  --sidebar-primary: 221 83% 53%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 210 40% 96.1%;
+  --sidebar-accent-foreground: 222.2 47.4% 11.2%;
+  --sidebar-border: 214.3 31.8% 91.4%;
+  --sidebar-ring: 221 83% 53%;
+}
+
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 160 84% 39%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 224.3 76.3% 48%;
+  --chart-1: 220 70% 50%;
+  --chart-2: 160 60% 45%;
+  --chart-3: 30 80% 55%;
+  --chart-4: 280 65% 60%;
+  --chart-5: 340 75% 55%;
+  --sidebar: 222.2 84% 4.9%;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-primary: 224.3 76.3% 48%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 217.2 32.6% 17.5%;
+  --sidebar-accent-foreground: 210 40% 98%;
+  --sidebar-border: 217.2 32.6% 17.5%;
+  --sidebar-ring: 217.2 91.2% 59.8%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+  }
+}
+
+================================================================
+📄 package.json (সারসংক্ষেপ)
+================================================================
+
+{
+  "name": "rest-express",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev:client": "vite dev --port 5000",
+    "dev": "NODE_ENV=development tsx server/index.ts",
+    "build": "tsx script/build.ts",
+    "start": "NODE_ENV=production node dist/index.cjs",
+    "check": "tsc",
+    "db:push": "drizzle-kit push"
+  },
+  "dependencies": {
+    ফ্রন্টএন্ড লাইব্রেরি:
+    - @hookform/resolvers
+    - @radix-ui/* (সব কম্পোনেন্ট)
+    - @tanstack/react-query
+    - class-variance-authority
+    - clsx
+    - cmdk
+    - date-fns
+    - embla-carousel-react
+    - framer-motion
+    - input-otp
+    - lucide-react
+    - next-themes
+    - react, react-dom
+    - react-hook-form
+    - react-resizable-panels
+    - recharts
+    - sonner
+    - tailwind-merge
+    - tailwindcss-animate
+    - vaul
+    - wouter
+    - zod
+    - zod-validation-error
+  },
+  "devDependencies": {
+    "@replit/vite-plugin-*"
+    "@tailwindcss/vite"
+    "@types/*"
+    "@vitejs/plugin-react"
+    "autoprefixer"
+    "postcss"
+    "tailwindcss"
+    "typescript"
+    "vite"
+  }
+}
+
+================================================================
+🔑 লগিন তথ্য
+================================================================
+
+নিয়মিত ব্যবহারকারী:
+- ইমেইল: যেকোনো ইমেইল
+- পাসওয়ার্ড: যেকোনো ৬+ অক্ষরের পাসওয়ার্ড
+(রেজিস্ট্রেশন করলে স্বয়ংক্রিয়ভাবে লগইন হবে)
+
+এডমিন:
+- ইউজারনেম: admin
+- পাসওয়ার্ড: @Lelin@77 (হাইডেন)
+
+================================================================
+💾 localStorage ডেটা কাঠামো
+================================================================
+
+1. "users" - সব ব্যবহারকারী
+[{
+  name: "ব্যবহারকারীর নাম",
+  email: "ইমেইল",
+  password: "পাসওয়ার্ড",
+  status: "active" / "blocked",
+  joinedAt: "ISO তারিখ",
+  balance: 0
+}]
+
+2. "currentUser" - বর্তমান ব্যবহারকারী
+{
+  email: "ব্যবহারকারীর ইমেইল",
+  name: "ব্যবহারকারীর নাম"
+}
+
+3. "isAuthenticated" - লগইন স্ট্যাটাস
+"true" / "false"
+
+4. "balance_{email}" - প্রতিটি ব্যবহারকারীর ব্যালেন্স
+"50000"
+
+5. "withdrawals" - সব উত্তোলন অনুরোধ
+[{
+  id: মিলিসেকেন্ড টাইমস্ট্যাম্প,
+  userEmail: "ব্যবহারকারীর ইমেইল",
+  amount: "পয়েন্ট",
+  method: "bkash/nagad/rocket/bank",
+  account: "অ্যাকাউন্ট নাম্বার",
+  status: "pending/approved/rejected",
+  date: "ISO তারিখ"
+}]
+
+================================================================
+🎯 সম্পূর্ণ কোড শেষ
+================================================================
